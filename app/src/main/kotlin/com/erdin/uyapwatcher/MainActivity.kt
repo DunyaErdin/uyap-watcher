@@ -1,8 +1,11 @@
 package com.erdin.uyapwatcher
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -11,11 +14,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val padding = dp(24)
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-
-            val padding = dp(24)
             setPadding(padding, padding, padding, padding)
         }
 
@@ -29,10 +32,24 @@ class MainActivity : Activity() {
 
         root.addView(
             TextView(this).apply {
-                text = "UYAP takip servisi hazır."
+                text = "UYAP SMS bildirimlerini takip etmek için bildirim erişimini etkinleştir."
                 textSize = 16f
                 gravity = Gravity.CENTER
-                setPadding(0, dp(16), 0, 0)
+                setPadding(0, dp(20), 0, dp(20))
+            }
+        )
+
+        root.addView(
+            Button(this).apply {
+                text = "Bildirim erişimini aç"
+
+                setOnClickListener {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+                        )
+                    )
+                }
             }
         )
 
