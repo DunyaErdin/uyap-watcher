@@ -15,20 +15,7 @@ class AckReceiver : BroadcastReceiver() {
             intent.getStringExtra(EXTRA_EVENT_ID)
                 ?: return
 
-        UyapAlertStore.acknowledge(
-            context,
-            eventId
-        )
-
-        ReminderScheduler.cancel(
-            context,
-            eventId
-        )
-
-        UyapNotifier.cancel(
-            context,
-            eventId
-        )
+        if (!UyapAlertCoordinator.acknowledge(context, eventId)) return
 
         Toast.makeText(
             context,

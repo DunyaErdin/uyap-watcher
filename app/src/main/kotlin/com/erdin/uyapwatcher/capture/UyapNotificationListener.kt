@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import com.erdin.uyapwatcher.alerts.RecoverAlertsWorker
 import com.erdin.uyapwatcher.alerts.UyapAlertCoordinator
 import java.util.Locale
 
@@ -15,6 +16,8 @@ class UyapNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+
+        RecoverAlertsWorker.enqueue(applicationContext, repost = false)
 
         Log.i(
             TAG,

@@ -17,27 +17,7 @@ class ReminderWorker(
         val stage =
             inputData.getInt(KEY_STAGE, 1)
 
-        if (!UyapAlertStore.isPending(
-                applicationContext,
-                eventId
-            )
-        ) {
-            return Result.success()
-        }
-
-        val text =
-            UyapAlertStore.getText(
-                applicationContext,
-                eventId
-            ) ?: return Result.success()
-
-        UyapNotifier.show(
-            applicationContext,
-            eventId,
-            text,
-            reminderStage = stage
-        )
-
+        UyapAlertCoordinator.remind(applicationContext, eventId, stage)
         return Result.success()
     }
 

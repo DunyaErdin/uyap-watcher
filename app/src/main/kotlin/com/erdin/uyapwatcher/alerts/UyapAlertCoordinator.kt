@@ -8,6 +8,7 @@ object UyapAlertCoordinator {
 
     private const val TAG = "UyapWatcher"
 
+    @Synchronized
     fun capture(
         context: Context,
         sender: String,
@@ -25,14 +26,10 @@ object UyapAlertCoordinator {
             fingerprint(
                 sender,
                 normalizedText,
-                receivedAt
+                if (fastTest) receivedAt else receivedAt / 60_000L
             )
 
-        if (UyapAlertStore.isPending(
-                context,
-                eventId
-            )
-        ) {
+        if (UyapAlertStore.hasSeen(context, eventId)) {
             return
         }
 
@@ -41,7 +38,8 @@ object UyapAlertCoordinator {
                 context,
                 eventId,
                 normalizedText,
-                receivedAt
+                receivedAt,
+                fastTest
             )
 
         if (!persisted) {
@@ -61,6 +59,7 @@ object UyapAlertCoordinator {
         ReminderScheduler.schedule(
             context,
             eventId,
+            receivedAt,
             fastTest
         )
 
@@ -70,18 +69,46 @@ object UyapAlertCoordinator {
         )
     }
 
+    @Synchronized
+    fun remind(context: Context, eventId: String, stage: Int) {
+        val alert = UyapAlertStore.getPending(context, eventId)
+        if (alert == null) {
+            ReminderScheduler.cancel(context, eventId)
+            return
+        }
+        UyapNotifier.show(context, eventId, alert.text, reminderStage = stage)
+        Log.i(TAG, "UYAP reminder posted id=${eventId.take(12)} stage=$stage")
+    }
+
+    @Synchronized
+    fun recover(context: Context, eventId: String, repost: Boolean) {
+        val alert = UyapAlertStore.getPending(context, eventId) ?: return
+        if (repost) {
+            UyapNotifier.show(context, eventId, alert.text, reminderStage = 1)
+            Log.i(TAG, "UYAP alert restored id=${eventId.take(12)}")
+        }
+        ReminderScheduler.schedule(context, eventId, alert.receivedAt, alert.fastTest)
+    }
+
+    @Synchronized
+    fun acknowledge(context: Context, eventId: String): Boolean {
+        if (!UyapAlertStore.acknowledge(context, eventId)) {
+            Log.e(TAG, "Failed to persist UYAP acknowledgment")
+            return false
+        }
+        ReminderScheduler.cancel(context, eventId)
+        UyapNotifier.cancel(context, eventId)
+        Log.i(TAG, "UYAP alert acknowledged id=${eventId.take(12)}")
+        return true
+    }
+
     private fun fingerprint(
         sender: String,
         text: String,
-        receivedAt: Long
+        timeKey: Long
     ): String {
-        // Aynı notification update'lerinin aynı event olması için
-        // timestamp'i dakika bucket'ına indiriyoruz.
-        val minuteBucket =
-            receivedAt / 60_000L
-
         val input =
-            "$sender|$text|$minuteBucket"
+            "$sender|$text|$timeKey"
 
         val digest =
             MessageDigest
